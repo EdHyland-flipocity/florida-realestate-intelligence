@@ -1,0 +1,61 @@
+# ============================================================
+# Florida Real Estate Intelligence — .gitignore
+# NEVER commit credentials, database files, or personal data
+# ============================================================
+
+# Credentials — NEVER COMMIT THESE
+.env
+web/**/includes/db.php
+web/**/config.php
+setup/config.json
+*.credentials
+*.secret
+
+# Database files
+*.sql
+*.sqlite
+*.db
+*.db-shm
+*.db-wal
+
+# Data imports (large files, user-specific)
+data/
+imports/
+*.csv
+*.mdb
+*.accdb
+*.zip
+
+# Node / Electron
+node_modules/
+dist/
+app/node_modules/
+app/dist/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+npm-debug.log*
+
+# Build artifacts
+build/
+release/
+out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

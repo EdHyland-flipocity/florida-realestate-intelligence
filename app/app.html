@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Brevard Intelligence Platform</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #060D1A;
+    color: #EDF2F7;
+    font-family: 'Montserrat', system-ui, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── Title Bar ── */
+  .titlebar {
+    height: 48px;
+    background: rgba(6,13,26,0.98);
+    border-bottom: 1px solid #1A2E4A;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 16px;
+    -webkit-app-region: drag;
+    flex-shrink: 0;
+  }
+
+  .titlebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    -webkit-app-region: no-drag;
+  }
+
+  .titlebar-emblem {
+    width: 28px;
+    height: 28px;
+    border: 1.5px solid #2ABFB0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: #2ABFB0;
+    flex-shrink: 0;
+  }
+
+  .titlebar-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #5ED8CC;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  /* ── Tab Bar ── */
+  .tabbar { flex-wrap: nowrap; overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    -webkit-app-region: no-drag;
+  }
+
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid transparent;
+    color: #4A6080;
+    transition: all 0.2s;
+    white-space: nowrap;
+    -webkit-app-region: no-drag;
+  }
+
+  .tab:hover { color: #94A3B8; border-color: #1A2E4A; background: #0B1525; }
+
+  .tab.active {
+    color: #5ED8CC;
+    border-color: rgba(42,191,176,0.35);
+    background: rgba(42,191,176,0.08);
+  }
+
+  .tab-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4A6080;
+    flex-shrink: 0;
+  }
+
+  .tab.active .tab-dot {
+    background: #2ABFB0;
+    box-shadow: 0 0 6px #2ABFB0;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.5} }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    height: 40px;
+    background: #0B1525;
+    border-bottom: 1px solid #1A2E4A;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+    flex-shrink: 0;
+    -webkit-app-region: drag;
+  }
+
+  .toolbar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid #1A2E4A;
+    color: #94A3B8;
+    background: transparent;
+    transition: all 0.2s;
+    -webkit-app-region: no-drag;
+  }
+
+  .toolbar-btn:hover { color: #EDF2F7; border-color: #2ABFB0; background: rgba(42,191,176,0.08); }
+  .toolbar-btn.primary { color: #5ED8CC; border-color: rgba(42,191,176,0.3); }
+
+  .toolbar-url {
+    flex: 1;
+    height: 26px;
+    background: rgba(6,13,26,0.8);
+    border: 1px solid #1A2E4A;
+    border-radius: 4px;
+    padding: 0 10px;
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: #4A6080;
+    -webkit-app-region: no-drag;
+  }
+
+  .toolbar-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: #4A6080;
+    -webkit-app-region: no-drag;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2FBF71;
+    box-shadow: 0 0 6px #2FBF71;
+  }
+
+  .status-dot.loading {
+    background: #E8823A;
+    box-shadow: 0 0 6px #E8823A;
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  /* ── WebView Container ── */
+  .webview-container {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  webview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+  }
+
+  webview.active { display: flex; }
+
+  /* ── Loading Screen ── */
+  .loading-screen {
+    position: absolute;
+    inset: 0;
+    background: #060D1A;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    z-index: 100;
+  }
+
+  .loading-screen.hidden { display: none; }
+
+  .loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 2px solid #1A2E4A;
+    border-top-color: #2ABFB0;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-title {
+    font-size: 22px;
+    font-family: 'Georgia', serif;
+    color: #5ED8CC;
+    font-style: italic;
+  }
+
+  .loading-sub {
+    font-size: 11px;
+    color: #4A6080;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .loading-progress {
+    width: 200px;
+    height: 2px;
+    background: #1A2E4A;
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .loading-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #2ABFB0, #5ED8CC);
+    border-radius: 1px;
+    animation: progress 2s ease-in-out infinite;
+    width: 40%;
+  }
+
+  @keyframes progress {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(400%); }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- Title Bar -->
+<div class="titlebar">
+  <div class="titlebar-logo">
+    <div class="titlebar-emblem" style="font-size:15px;font-weight:700;letter-spacing:-1px">B·I</div>
+    <div class="titlebar-name">Brevard Intelligence Platform</div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab active" data-tab="report" onclick="switchTab('report')">
+      <span class="tab-dot"></span>Market Report
+    </div>
+    <div class="tab" data-tab="sales" onclick="switchTab('sales')">
+      <span class="tab-dot"></span>Sales Registry
+    </div>
+    <div class="tab" data-tab="matchmaker" onclick="switchTab('matchmaker')"><span class="tab-dot"></span>Matchmaker</div>
+    <div class="tab" data-tab="entityintel" onclick="switchTab('entityintel')"><span class="tab-dot"></span>Entity Intel</div>
+    <div class="tab" data-tab="fliptracker" onclick="switchTab('fliptracker')"><span class="tab-dot"></span>Flip Tracker
+    </div>
+  </div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <button class="toolbar-btn primary" onclick="refreshActive()" title="Refresh (Ctrl+R)">↻ Refresh</button>
+  <button class="toolbar-btn" onclick="goBack()" title="Back">← Back</button>
+  <button class="toolbar-btn" onclick="goForward()" title="Forward">→ Forward</button>
+  <input class="toolbar-url" id="urlBar" readonly title="Current URL">
+  <div class="toolbar-status">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Ready</span>
+  </div>
+  <button class="toolbar-btn" onclick="exportPDF()" title="Export PDF">⬇ PDF</button>
+</div>
+
+<!-- Loading Screen -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-spinner"></div>
+  <div class="loading-title">Brevard Intelligence</div>
+  <div class="loading-sub">Starting local server…</div>
+  <div class="loading-progress"><div class="loading-bar"></div></div>
+</div>
+
+<!-- WebView Container -->
+<div class="webview-container">
+  <webview id="wv-report" class="active" src="http://127.0.0.1:8090/brevard_report/" allowpopups webpreferences="allowRunningInsecureContent=yes, javascript=yes"></webview>
+  <webview id="wv-sales" src="http://127.0.0.1:8090/brevard/" allowpopups webpreferences="allowRunningInsecureContent=yes, javascript=yes"></webview>
+  <webview id="wv-entityintel" src="about:blank" allowpopups webpreferences="allowRunningInsecureContent=yes, javascript=yes"></webview>
+  <webview id="wv-fliptracker" src="about:blank" allowpopups webpreferences="allowRunningInsecureContent=yes, javascript=yes"></webview>
+  <webview id="wv-matchmaker" src="http://127.0.0.1:8090/brevard_matchmaker/" allowpopups webpreferences="allowRunningInsecureContent=yes, javascript=yes"></webview>
+</div>
+
+<script>
+let PHP_PORT = 8090;
+let activeTab = 'report';
+
+const TABS = {
+  report:     () => `http://127.0.0.1:${PHP_PORT}/brevard_report/`,
+  sales:      () => `http://127.0.0.1:${PHP_PORT}/brevard/`,
+  matchmaker: () => `http://127.0.0.1:${PHP_PORT}/brevard_matchmaker/`,
+  fliptracker: () => `http://127.0.0.1:${PHP_PORT}/brevard_fliptracker/`,
+  entityintel: () => `http://127.0.0.1:${PHP_PORT}/entity_intel/`,
+};
+
+async function init() {
+  if (window.electronAPI) {
+    PHP_PORT = await window.electronAPI.getPhpPort();
+
+    // Wait for server
+    let attempts = 0;
+    const check = async () => {
+      attempts++;
+      try {
+        const res = await fetch(`http://127.0.0.1:${PHP_PORT}/brevard_report/`);
+        if (res.ok) {
+          document.getElementById('loadingScreen').classList.add('hidden');
+          loadAllTabs();
+          return;
+        }
+      } catch(e) {}
+      if (attempts < 30) setTimeout(check, 500);
+      else {
+        document.querySelector('.loading-sub').textContent = 'Server failed to start';
+      }
+    };
+    check();
+
+    // Menu shortcuts
+    window.electronAPI.onNavigate(tab => switchTab(tab));
+    window.electronAPI.onRefresh(() => refreshActive());
+    window.electronAPI.onExportPdf(() => exportPDF());
+  } else {
+    // Running in browser dev mode
+    document.getElementById('loadingScreen').classList.add('hidden');
+    loadAllTabs();
+  }
+}
+
+function loadAllTabs() {
+  Object.keys(TABS).forEach(tab => {
+    const wv = document.getElementById('wv-' + tab);
+    if (wv && wv.src === 'about:blank') {
+      wv.src = TABS[tab]();
+    }
+  });
+  setupWebviewEvents();
+}
+
+function setupWebviewEvents() {
+  Object.keys(TABS).forEach(tab => {
+    const wv = document.getElementById('wv-' + tab);
+    if (!wv) return;
+
+    wv.addEventListener('did-start-loading', () => {
+      if (tab === activeTab) setStatus('loading', 'Loading…');
+    });
+
+    wv.addEventListener('did-finish-load', () => {
+      if (tab === activeTab) {
+        setStatus('ready', 'Ready');
+        updateUrlBar(wv.getURL ? wv.getURL() : TABS[tab]());
+      }
+    });
+
+    wv.addEventListener('did-fail-load', (e) => {
+      if (tab === activeTab && e.errorCode !== -3) {
+        setStatus('error', 'Load failed');
+      }
+    });
+  });
+}
+
+function switchTab(tab) {
+  if (tab === activeTab) return;
+
+  // Hide current
+  document.getElementById('wv-' + activeTab)?.classList.remove('active');
+  document.querySelector(`.tab[data-tab="${activeTab}"]`)?.classList.remove('active');
+
+  // Show new
+  activeTab = tab;
+  const wv = document.getElementById('wv-' + tab);
+  wv?.classList.add('active');
+  document.querySelector(`.tab[data-tab="${tab}"]`)?.classList.add('active');
+
+  // Load if not loaded
+  if (wv && (wv.src === 'about:blank' || !wv.src)) {
+    wv.src = TABS[tab]();
+  }
+
+  updateUrlBar(wv?.getURL ? wv.getURL() : TABS[tab]());
+}
+
+function refreshActive() {
+  const wv = document.getElementById('wv-' + activeTab);
+  if (wv) {
+    setStatus('loading', 'Refreshing…');
+    wv.reload ? wv.reload() : (wv.src = TABS[activeTab]());
+  }
+}
+
+function goBack() {
+  const wv = document.getElementById('wv-' + activeTab);
+  if (wv && wv.canGoBack && wv.canGoBack()) wv.goBack();
+}
+
+function goForward() {
+  const wv = document.getElementById('wv-' + activeTab);
+  if (wv && wv.canGoForward && wv.canGoForward()) wv.goForward();
+}
+
+function exportPDF() {
+  const wv = document.getElementById('wv-' + activeTab);
+  if (wv) {
+    wv.executeJavaScript('typeof exportPDF === "function" ? exportPDF() : window.print()');
+  }
+}
+
+function setStatus(state, text) {
+  const dot  = document.getElementById('statusDot');
+  const span = document.getElementById('statusText');
+  if (dot) {
+    dot.className = 'status-dot' + (state === 'loading' ? ' loading' : '');
+    if (state === 'error') dot.style.background = '#EF4444';
+    else dot.style.background = '';
+  }
+  if (span) span.textContent = text;
+}
+
+function updateUrlBar(url) {
+  const bar = document.getElementById('urlBar');
+  if (bar && url) {
+    bar.value = url.replace(`http://127.0.0.1:${PHP_PORT}`, 'brevard://local');
+  }
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === '1') switchTab('report');
+  if ((e.ctrlKey || e.metaKey) && e.key === '2') switchTab('sales');
+  if ((e.ctrlKey || e.metaKey) && e.key === '3') switchTab('matchmaker');
+  if ((e.ctrlKey || e.metaKey) && e.key === 'r') { e.preventDefault(); refreshActive(); }
+});
+
+init();
+</script>
+</body>
+</html>
